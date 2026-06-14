@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uçak Bileti Rezervasyonu – UI/UX Demo</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  /* ── Design System ── */
+  --color-primary:   #185FA5;
+  --color-primary-h: #0C447C;
+  --color-primary-l: #E6F1FB;
+  --color-primary-m: #378ADD;
+  --color-success:   #22A05A;
+  --color-success-l: #EAF3DE;
+  --color-success-m: #97C459;
+  --color-warning:   #EF9F27;
+  --color-warning-l: #FAEEDA;
+  --color-warning-d: #854F0B;
+  --color-error:     #C0392B;
+  --color-error-l:   #FCEBEB;
+  --color-bg:        #ffffff;
+  --color-bg-2:      #f7f7f5;
+  --color-bg-3:      #f0efeb;
+  --color-text:      #1a1a18;
+  --color-text-2:    #5a5a56;
+  --color-text-3:    #9a9a94;
+  --color-border:    rgba(0,0,0,0.12);
+  --color-border-2:  rgba(0,0,0,0.22);
+  /* ── Spacing / Shape ── */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --btn-h: 40px;
+}
+
+@keyframes shake   { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes fadeUp  { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+@keyframes shimmer { 0%{background-position:-600px 0} 100%{background-position:600px 0} }
+.shake   { animation: shake 0.4s ease; }
+.fade-up { opacity:0; animation: fadeUp 0.35s ease forwards; }
+
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--color-bg-3); color: var(--color-text); min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:2rem 1rem; }
+.shell { width:100%; max-width:720px; background:var(--color-bg); border-radius:var(--radius-xl); border:0.5px solid var(--color-border); overflow:hidden; box-shadow:0 4px 32px rgba(0,0,0,0.08); }
+.topbar { background:var(--color-primary); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:10px; }
+.topbar-title { font-size:16px; font-weight:500; }
+.topbar-sub { font-size:12px; opacity:0.7; margin-left:auto; }
+.nav-bar { display:flex; align-items:center; gap:5px; padding:10px 16px; border-bottom:0.5px solid var(--color-border); flex-wrap:wrap; background:var(--color-bg-2); }
+.nav-step { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--color-text-3); cursor:pointer; padding:4px 8px; border-radius:var(--radius-md); border:0.5px solid transparent; transition:all 0.15s; user-select:none; }
+.nav-step.active { color:var(--color-primary); background:var(--color-primary-l); border-color:var(--color-primary-m); font-weight:500; }
+.nav-step.done   { color:var(--color-text-2); }
+.nav-step:hover:not(.active) { background:var(--color-bg-3); }
+.nav-sep { color:var(--color-text-3); font-size:11px; }
+.content { padding:1.5rem 1.25rem; }
+.page { display:none; }
+.page.active { display:block; }
+.page-title { font-size:20px; font-weight:500; margin-bottom:3px; }
+.page-sub { font-size:13px; color:var(--color-text-2); margin-bottom:1.25rem; }
+.card { background:var(--color-bg); border:0.5px solid var(--color-border); border-radius:var(--radius-lg); padding:1.25rem; margin-bottom:1rem; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.field-row.trio { grid-template-columns:1fr 1fr 1fr; }
+.field-label { font-size:12px; color:var(--color-text-2); margin-bottom:5px; display:flex; align-items:center; gap:4px; }
+
+/* ── Input states (UI principle: states) ── */
+input[type=text], input[type=date], select {
+  width:100%; height:var(--btn-h); padding:0 10px;
+  border:0.5px solid var(--color-border-2); border-radius:var(--radius-md);
+  font-size:14px; background:var(--color-bg); color:var(--color-text);
+  font-family:inherit; transition:border-color 0.15s, box-shadow 0.15s;
+}
+input:hover:not(:focus):not(.field-error), select:hover { border-color:var(--color-primary-m); }
+input:focus, select:focus { outline:none; border-color:var(--color-primary-m); box-shadow:0 0 0 3px rgba(55,138,221,0.15); }
+input.field-error { border-color:var(--color-error) !important; background:var(--color-error-l) !important; }
+
+/* ── Button states (UI principle: consistency + states) ── */
+.btn-primary {
+  background:var(--color-primary); color:#fff; border:none;
+  height:var(--btn-h); padding:0 24px; border-radius:var(--radius-md);
+  font-size:14px; font-weight:500; cursor:pointer; width:100%; margin-top:4px;
+  transition:background 0.15s, box-shadow 0.15s, transform 0.1s;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.btn-primary:hover   { background:var(--color-primary-h); box-shadow:0 2px 8px rgba(24,95,165,0.3); }
+.btn-primary:active  { transform:scale(0.98); }
+.btn-primary:disabled{ background:#aac4e0; cursor:not-allowed; box-shadow:none; }
+.btn-secondary {
+  background:transparent; color:var(--color-text); border:0.5px solid var(--color-border-2);
+  height:var(--btn-h); padding:0 20px; border-radius:var(--radius-md);
+  font-size:13px; cursor:pointer; transition:all 0.15s;
+  display:flex; align-items:center; gap:6px;
+}
+.btn-secondary:hover { background:var(--color-bg-2); border-color:var(--color-border-2); }
+
+.swap-btn { flex-shrink:0; width:var(--btn-h); height:var(--btn-h); border:0.5px solid var(--color-border-2); border-radius:var(--radius-md); background:var(--color-bg-2); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; color:var(--color-text-2); font-size:18px; }
+.swap-btn:hover { background:var(--color-primary-l); border-color:var(--color-primary-m); color:var(--color-primary); }
+
+/* ── Loading ── */
+.loading-overlay { display:none; flex-direction:column; align-items:center; justify-content:center; padding:3rem 1.25rem; gap:16px; }
+.loading-overlay.active { display:flex; }
+.spinner { width:36px; height:36px; border:3px solid var(--color-primary-l); border-top-color:var(--color-primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+.loading-dots::after { content:''; animation:dots 1.2s steps(4,end) infinite; }
+@keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+/* ── Skeleton loading ── */
+.skeleton-wrap { padding:0; }
+.skel-card { border:0.5px solid var(--color-border); border-radius:var(--radius-lg); padding:1rem 1.25rem; margin-bottom:10px; }
+.skel { background:linear-gradient(90deg,#ebebeb 25%,#f5f5f5 50%,#ebebeb 75%); background-size:600px 100%; animation:shimmer 1.4s infinite; border-radius:4px; }
+.skel-row { display:flex; align-items:center; gap:12px; }
+
+/* ── Proactive alerts ── */
+.proactive-alert { display:flex; align-items:flex-start; gap:8px; padding:9px 12px; border-radius:var(--radius-md); font-size:12px; line-height:1.5; margin-bottom:8px; animation:slideIn 0.3s ease; }
+.alert-urgent  { background:#fff3f3; border:0.5px solid #f0a0a0; color:#8B2020; }
+.alert-info    { background:var(--color-primary-l); border:0.5px solid var(--color-primary-m); color:#0C447C; }
+.alert-saving  { background:#fff8e1; border:0.5px solid #f0c040; color:#7a5c00; }
+.alert-icon    { font-size:15px; flex-shrink:0; margin-top:1px; }
+
+/* ── Flight cards ── */
+.flight-card { background:var(--color-bg); border:0.5px solid var(--color-border); border-radius:var(--radius-lg); padding:1rem 1.25rem; padding-top:1.6rem; margin-bottom:10px; display:grid; grid-template-columns:80px 1fr 100px; align-items:center; gap:12px; cursor:pointer; transition:border-color 0.15s, box-shadow 0.15s; position:relative; }
+.flight-card:hover { border-color:var(--color-border-2); box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+.flight-card.selected { border-color:var(--color-primary-m); box-shadow:0 0 0 2px rgba(55,138,221,0.2); }
+.flight-card.recommended { border-color:var(--color-success-m); }
+.tag { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; padding:3px 8px; border-radius:var(--radius-md); position:absolute; top:-11px; left:14px; }
+.tag-cheap { background:var(--color-success-l); color:var(--color-success); }
+.tag-fast  { background:var(--color-warning-l); color:var(--color-warning-d); }
+.tag-rec   { background:var(--color-success-l); color:var(--color-success); }
+.fc-airline { font-size:13px; font-weight:500; color:var(--color-text-2); }
+.fc-times   { display:flex; align-items:center; gap:10px; }
+.fc-time-block { display:flex; flex-direction:column; align-items:center; min-width:44px; }
+.fc-time    { font-size:20px; font-weight:500; color:var(--color-text); line-height:1.1; }
+.fc-city    { font-size:11px; color:var(--color-text-3); margin-top:2px; }
+.fc-middle  { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; }
+.fc-line    { width:100%; height:1px; background:var(--color-border); position:relative; }
+.fc-line::after { content:'▶'; position:absolute; right:-6px; top:-7px; font-size:9px; color:var(--color-border-2); }
+.fc-dur     { font-size:11px; color:var(--color-text-3); }
+.fc-price   { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+.price-val  { font-size:20px; font-weight:600; color:var(--color-primary); }
+.price-sub  { font-size:11px; color:var(--color-text-3); }
+.price-pop  { font-size:10px; color:var(--color-success); background:var(--color-success-l); padding:1px 6px; border-radius:4px; }
+
+/* ── Seats ── */
+.seat-grid { display:flex; flex-direction:column; gap:7px; }
+.seat-row  { display:flex; align-items:center; gap:5px; }
+.seat-num  { font-size:11px; color:var(--color-text-3); width:16px; text-align:center; flex-shrink:0; }
+.seat { width:36px; height:36px; border-radius:7px 7px 4px 4px; border:0.5px solid transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:500; transition:all 0.1s; flex-shrink:0; position:relative; }
+.seat.empty   { background:var(--color-success-l); border-color:var(--color-success-m); color:var(--color-success); }
+.seat.empty:hover { background:#C0DD97; }
+.seat.quiet   { background:var(--color-primary-l); border-color:var(--color-primary-m); color:var(--color-primary); }
+.seat.quiet:hover { background:#c8dff5; }
+.seat.popular { background:var(--color-warning-l); border-color:var(--color-warning); color:var(--color-warning-d); }
+.seat.popular:hover { background:#f5d89a; }
+.seat.taken   { background:var(--color-bg-2); border-color:var(--color-border); color:var(--color-text-3); cursor:not-allowed; }
+.seat.selected-seat { background:var(--color-primary); border-color:var(--color-primary-h); color:#fff; }
+.aisle { width:18px; flex-shrink:0; }
+.legend { display:flex; gap:12px; margin-bottom:1rem; flex-wrap:wrap; }
+.legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--color-text-2); }
+.legend-box  { width:13px; height:13px; border-radius:3px; }
+.seat-tooltip { display:none; position:absolute; bottom:42px; left:50%; transform:translateX(-50%); background:var(--color-text); color:#fff; font-size:10px; padding:4px 8px; border-radius:var(--radius-sm); white-space:nowrap; z-index:10; pointer-events:none; }
+.seat-tooltip::after { content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:4px solid transparent; border-top-color:var(--color-text); }
+.seat:hover .seat-tooltip { display:block; }
+
+/* ── Payment ── */
+.trust-badges { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.trust-badge  { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--color-success); background:var(--color-success-l); padding:5px 10px; border-radius:var(--radius-md); border:0.5px solid var(--color-success-m); }
+.pay-row { display:flex; gap:14px; margin-bottom:14px; }
+.card-preview { background:linear-gradient(135deg,var(--color-primary-h),var(--color-primary-m)); border-radius:var(--radius-lg); padding:16px; color:#fff; width:200px; flex-shrink:0; min-height:120px; display:flex; flex-direction:column; justify-content:space-between; }
+.card-num-preview { font-size:13px; letter-spacing:2px; font-family:monospace; }
+.card-type-badge  { font-size:11px; font-weight:500; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:4px; display:inline-block; }
+.validation-ok  { font-size:11px; color:var(--color-success); display:flex; align-items:center; gap:4px; margin-top:4px; }
+.validation-err { font-size:11px; color:var(--color-error); display:flex; align-items:center; gap:4px; margin-top:4px; }
+.field-err-label { font-size:11px; color:var(--color-error); margin-top:3px; display:none; }
+.field-err-label.visible { display:block; }
+.section-label { font-size:11px; font-weight:500; color:var(--color-text-2); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px; margin-top:1rem; }
+.summary-row   { display:flex; justify-content:space-between; padding:6px 0; border-bottom:0.5px solid var(--color-border); font-size:13px; color:var(--color-text-2); }
+.summary-total { display:flex; justify-content:space-between; padding:10px 0; font-size:15px; font-weight:500; }
+
+/* ── Ticket ── */
+.ticket { border:0.5px solid var(--color-border); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:1rem; }
+.ticket-header { background:var(--color-primary); color:#fff; padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; }
+.ticket-body   { padding:1.25rem; }
+.ticket-city   { font-size:28px; font-weight:500; }
+.ticket-info   { font-size:12px; color:var(--color-text-2); }
+.barcode { display:flex; gap:2px; justify-content:center; margin-top:1rem; align-items:flex-end; }
+.bar { width:3px; background:var(--color-text); border-radius:1px; }
+
+/* ── Comparison table ── */
+.compare-table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:13px; }
+.compare-table th { padding:10px 14px; text-align:left; font-size:12px; font-weight:600; border-bottom:2px solid var(--color-border); }
+.compare-table th:first-child { color:var(--color-text-2); width:30%; }
+.compare-table th.bad-col  { color:var(--color-error); background:#fff5f5; border-radius:8px 8px 0 0; }
+.compare-table th.good-col { color:var(--color-success); background:#f0faf4; border-radius:8px 8px 0 0; }
+.compare-table td { padding:10px 14px; border-bottom:0.5px solid var(--color-border); vertical-align:top; line-height:1.5; }
+.compare-table td:first-child { font-weight:500; color:var(--color-text-2); font-size:12px; }
+.compare-table td.bad-cell  { background:#fff8f8; color:#8B2020; }
+.compare-table td.good-cell { background:#f5fdf7; color:#1a5c35; }
+.compare-table tr:last-child td { border-bottom:none; }
+
+/* ── Design system panel ── */
+.ds-panel { background:var(--color-bg-2); border:0.5px solid var(--color-border); border-radius:var(--radius-lg); padding:1.25rem; margin-bottom:1rem; }
+.ds-title  { font-size:13px; font-weight:600; margin-bottom:12px; color:var(--color-text); }
+.ds-colors { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.ds-color  { display:flex; flex-direction:column; align-items:center; gap:5px; }
+.ds-swatch { width:44px; height:44px; border-radius:var(--radius-md); border:0.5px solid rgba(0,0,0,0.1); }
+.ds-label  { font-size:10px; color:var(--color-text-2); text-align:center; }
+.ds-row    { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.ds-token  { font-size:11px; background:var(--color-bg); border:0.5px solid var(--color-border); border-radius:var(--radius-sm); padding:4px 10px; color:var(--color-text-2); }
+.ds-token span { font-weight:500; color:var(--color-text); }
+.state-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+.state-label { font-size:11px; color:var(--color-text-3); min-width:60px; }
+
+/* ── Empty state ── */
+.empty-state { text-align:center; padding:2.5rem 1rem; }
+.empty-state .es-icon { font-size:48px; margin-bottom:12px; opacity:0.4; }
+.empty-state .es-title { font-size:16px; font-weight:500; margin-bottom:6px; }
+.empty-state .es-sub   { font-size:13px; color:var(--color-text-2); margin-bottom:16px; }
+
+/* ── Notes & nav ── */
+.ux-note { background:var(--color-warning-l); border-left:3px solid var(--color-warning); border-radius:0 var(--radius-md) var(--radius-md) 0; padding:9px 12px; font-size:12px; color:var(--color-warning-d); margin-top:10px; display:flex; align-items:flex-start; gap:7px; line-height:1.5; }
+.ui-note { background:var(--color-primary-l); border-left:3px solid var(--color-primary); border-radius:0 var(--radius-md) var(--radius-md) 0; padding:9px 12px; font-size:12px; color:#0C447C; margin-top:10px; display:flex; align-items:flex-start; gap:7px; line-height:1.5; }
+.quote-box { background:var(--color-primary-l); border-radius:var(--radius-lg); padding:1rem 1.25rem; margin-top:1rem; border-left:3px solid var(--color-primary); }
+.quote-box p    { font-size:13px; color:#0C447C; line-height:1.7; font-style:italic; }
+.quote-box .attr { display:block; font-size:11px; color:var(--color-text-3); margin-top:8px; font-style:normal; font-weight:500; }
+.principle-row  { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.principle-card { background:var(--color-bg-2); border-radius:var(--radius-md); padding:10px 12px; }
+.principle-card .p-title { font-size:11px; font-weight:600; color:var(--color-text); margin-bottom:3px; }
+.principle-card .p-body  { font-size:11px; color:var(--color-text-2); line-height:1.5; }
+.success-banner { display:flex; align-items:center; gap:8px; background:var(--color-success-l); border-radius:var(--radius-md); padding:10px 14px; margin-bottom:1rem; color:var(--color-success); font-size:13px; font-weight:500; }
+.nav-buttons    { display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem; }
+.step-indicator { font-size:12px; color:var(--color-text-3); }
+
+@media (max-width:560px) {
+  .field-row { grid-template-columns:1fr; }
+  .field-row.trio { grid-template-columns:1fr 1fr; }
+  .pay-row { flex-direction:column; }
+  .card-preview { width:100%; }
+  .flight-card { grid-template-columns:60px 1fr 80px; }
+  .principle-row { grid-template-columns:1fr; }
+  .compare-table td:first-child,
+  .compare-table th:first-child { display:none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <span style="font-size:22px">✈</span>
+    <div class="topbar-title">SkyBook</div>
+    <div class="topbar-sub">UI/UX Demo</div>
+  </div>
+  <div class="nav-bar">
+    <div class="nav-step active" onclick="goTo(0)" id="ns0">🔍 Ara</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(1)" id="ns1">📋 Uçuşlar</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(2)" id="ns2">💺 Koltuk</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(3)" id="ns3">💳 Ödeme</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(4)" id="ns4">🎫 Bilet</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(5)" id="ns5">🎨 Design</div>
+    <span class="nav-sep">›</span>
+    <div class="nav-step" onclick="goTo(6)" id="ns6">⚖️ Karşılaştır</div>
+  </div>
+
+  <div class="content">
+
+    <!-- SAYFA 1: ARAMA -->
+    <div class="page active" id="page0">
+      <div class="page-title">Uçuş Ara</div>
+      <div class="page-sub">UI + UX — Görsel düzen ve kullanılabilirlik birlikte.</div>
+      <div class="card">
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:12px">
+          <div style="flex:1">
+            <div class="field-label">✈ Nereden</div>
+            <input type="text" id="inputFrom" value="İstanbul (SAW)" />
+          </div>
+          <button class="swap-btn" onclick="swapCities()" title="Şehirleri değiştir">⇅</button>
+          <div style="flex:1">
+            <div class="field-label">🛬 Nereye</div>
+            <input type="text" id="inputTo" value="Ankara (ESB)" />
+          </div>
+        </div>
+        <div class="field-row trio">
+          <div><div class="field-label">📅 Gidiş</div><input type="date" value="2026-06-15" /></div>
+          <div><div class="field-label">📅 Dönüş</div><input type="date" value="2026-06-18" /></div>
+          <div><div class="field-label">👥 Yolcu</div>
+            <select><option>1 Yolcu</option><option>2 Yolcu</option><option>3 Yolcu</option></select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="startSearch()">🔍 Uçuş Ara</button>
+      </div>
+      <div class="nav-buttons">
+        <span class="step-indicator">Adım 1 / 7</span>
+        <button class="btn-primary" style="width:auto" onclick="startSearch()">Devam →</button>
+      </div>
+    </div>
+
+    <!-- SKELETON LOADING -->
+    <div class="loading-overlay" id="loadingPage">
+      <div style="width:100%">
+        <div style="font-size:13px;color:var(--color-text-2);margin-bottom:14px;display:flex;align-items:center;gap:8px">
+          <div class="spinner" style="width:20px;height:20px;border-width:2px"></div>
+          Uçuşlar aranıyor...
+        </div>
+        <div class="skel-card">
+          <div class="skel-row" style="margin-bottom:10px">
+            <div class="skel" style="width:60px;height:14px"></div>
+            <div style="flex:1"></div>
+            <div class="skel" style="width:70px;height:22px"></div>
+          </div>
+          <div class="skel-row" style="gap:8px">
+            <div class="skel" style="width:50px;height:28px"></div>
+            <div class="skel" style="flex:1;height:8px"></div>
+            <div class="skel" style="width:50px;height:28px"></div>
+          </div>
+        </div>
+        <div class="skel-card">
+          <div class="skel-row" style="margin-bottom:10px">
+            <div class="skel" style="width:40px;height:14px"></div>
+            <div style="flex:1"></div>
+            <div class="skel" style="width:80px;height:22px"></div>
+          </div>
+          <div class="skel-row" style="gap:8px">
+            <div class="skel" style="width:50px;height:28px"></div>
+            <div class="skel" style="flex:1;height:8px"></div>
+            <div class="skel" style="width:50px;height:28px"></div>
+          </div>
+        </div>
+        <div class="skel-card">
+          <div class="skel-row" style="margin-bottom:10px">
+            <div class="skel" style="width:45px;height:14px"></div>
+            <div style="flex:1"></div>
+            <div class="skel" style="width:75px;height:22px"></div>
+          </div>
+          <div class="skel-row" style="gap:8px">
+            <div class="skel" style="width:50px;height:28px"></div>
+            <div class="skel" style="flex:1;height:8px"></div>
+            <div class="skel" style="width:50px;height:28px"></div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--color-text-3);margin-top:8px;text-align:center">
+          UI notu: Skeleton loading, spinner'dan daha iyi bir UI deneyimidir — içeriğin şekli önceden gösterilir.
+        </div>
+      </div>
+    </div>
+
+    <!-- SAYFA 2: UÇUŞLAR -->
+    <div class="page" id="page1">
+      <div class="page-title">İstanbul → Ankara</div>
+      <div class="page-sub">UX — Sistem kullanıcıya proaktif karar desteği veriyor.</div>
+      <div class="proactive-alert alert-urgent">
+        <span class="alert-icon">🔴</span>
+        <span><strong>Son 2 koltuk:</strong> 08:30 Pegasus uçuşunda yalnızca 2 koltuk kaldı.</span>
+      </div>
+      <div class="proactive-alert alert-info">
+        <span class="alert-icon">📊</span>
+        <span><strong>Fiyat avantajı:</strong> Bu rotadaki en düşük fiyat, son 30 günün ortalamasına göre %15 daha uygun.</span>
+      </div>
+      <div class="proactive-alert alert-saving" id="savingsBanner" style="display:none">
+        <span class="alert-icon">💰</span>
+        <span id="savingsText"></span>
+      </div>
+
+      <div style="position:relative;margin-top:18px">
+        <div class="flight-card fade-up" onclick="selectFlight(this,850,'08:30','09:15','Pegasus')" style="animation-delay:0.05s">
+          <span class="tag tag-cheap">★ En Ucuz</span>
+          <div class="fc-airline">Pegasus</div>
+          <div class="fc-times">
+            <div class="fc-time-block"><span class="fc-time">08:30</span><span class="fc-city">SAW</span></div>
+            <div class="fc-middle"><div class="fc-line"></div><div class="fc-dur">45 dk</div></div>
+            <div class="fc-time-block"><span class="fc-time">09:15</span><span class="fc-city">ESB</span></div>
+          </div>
+          <div class="fc-price"><span class="price-val">850 ₺</span><span class="price-sub">kişi başı</span></div>
+        </div>
+      </div>
+      <div style="position:relative;margin-top:18px">
+        <div class="flight-card fade-up" onclick="selectFlight(this,1250,'10:00','10:40','THY')" style="animation-delay:0.15s">
+          <span class="tag tag-fast">⚡ En Hızlı</span>
+          <div class="fc-airline">THY</div>
+          <div class="fc-times">
+            <div class="fc-time-block"><span class="fc-time">10:00</span><span class="fc-city">SAW</span></div>
+            <div class="fc-middle"><div class="fc-line"></div><div class="fc-dur">40 dk</div></div>
+            <div class="fc-time-block"><span class="fc-time">10:40</span><span class="fc-city">ESB</span></div>
+          </div>
+          <div class="fc-price"><span class="price-val">1.250 ₺</span><span class="price-sub">kişi başı</span></div>
+        </div>
+      </div>
+      <div style="position:relative;margin-top:18px">
+        <div class="flight-card recommended fade-up" onclick="selectFlight(this,970,'13:30','14:15','AJet')" style="animation-delay:0.25s">
+          <span class="tag tag-rec">🎯 En İyi Fiyat/Performans</span>
+          <div class="fc-airline">AJet</div>
+          <div class="fc-times">
+            <div class="fc-time-block"><span class="fc-time">13:30</span><span class="fc-city">SAW</span></div>
+            <div class="fc-middle"><div class="fc-line"></div><div class="fc-dur">45 dk</div></div>
+            <div class="fc-time-block"><span class="fc-time">14:15</span><span class="fc-city">ESB</span></div>
+          </div>
+          <div class="fc-price">
+            <span class="price-val">970 ₺</span>
+            <span class="price-sub">kişi başı</span>
+            <span class="price-pop">%72 tercih</span>
+          </div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" onclick="goTo(0)">← Geri</button>
+        <span id="flightHint" style="font-size:12px;color:var(--color-error)">Bir uçuş seçin</span>
+        <button class="btn-primary" style="width:auto" id="btnFlight" onclick="goTo(2)" disabled>Koltuğu Seç →</button>
+      </div>
+    </div>
+
+    <!-- SAYFA 3: KOLTUK -->
+    <div class="page" id="page2">
+      <div class="page-title">Koltuk Seçimi</div>
+      <div class="page-sub">UI + UX — Renk sistemi hem estetik hem anlam taşıyor.</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-box" style="background:#EAF3DE;border:0.5px solid #97C459"></div> Boş</div>
+        <div class="legend-item"><div class="legend-box" style="background:#E6F1FB;border:0.5px solid #378ADD"></div> Sessiz Bölge</div>
+        <div class="legend-item"><div class="legend-box" style="background:#FAEEDA;border:0.5px solid #EF9F27"></div> En Çok Tercih</div>
+        <div class="legend-item"><div class="legend-box" style="background:#f0efeb;border:0.5px solid #d3d1c7"></div> Dolu</div>
+        <div class="legend-item"><div class="legend-box" style="background:var(--color-primary);border:0.5px solid #0C447C"></div> Seçildi</div>
+      </div>
+      <div class="card" style="overflow-x:auto">
+        <div style="display:flex;justify-content:center;margin-bottom:8px">
+          <div style="display:flex;gap:5px;font-size:12px;color:var(--color-text-2)">
+            <span style="width:36px;text-align:center">A</span><span style="width:36px;text-align:center">B</span><span style="width:36px;text-align:center">C</span>
+            <span style="width:18px"></span>
+            <span style="width:36px;text-align:center">D</span><span style="width:36px;text-align:center">E</span><span style="width:36px;text-align:center">F</span>
+          </div>
+        </div>
+        <div class="seat-grid" id="seatGrid"></div>
+      </div>
+      <div id="seatMsg" style="font-size:13px;color:var(--color-text-2);min-height:20px;margin-top:4px"></div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" onclick="goTo(1)">← Geri</button>
+        <button class="btn-primary" style="width:auto" id="btnSeat" onclick="goTo(3)" disabled>Ödemeye Geç →</button>
+      </div>
+    </div>
+
+    <!-- SAYFA 4: ÖDEME -->
+    <div class="page" id="page3">
+      <div class="page-title">Ödeme</div>
+      <div class="page-sub">UI + UX — Güven unsurları, anlık doğrulama, hata koruması.</div>
+      <div class="trust-badges">
+        <div class="trust-badge">🔒 256-bit SSL koruması</div>
+        <div class="trust-badge">✓ Ödeme bilgisi saklanmaz</div>
+        <div class="trust-badge">✓ 3D Secure aktif</div>
+      </div>
+      <div class="pay-row">
+        <div class="card-preview">
+          <div class="card-type-badge" id="cardTypeBadge">Kart</div>
+          <div class="card-num-preview" id="cardNumPreview">•••• •••• •••• ••••</div>
+          <div>
+            <div style="font-size:10px;opacity:0.7">Kart Sahibi</div>
+            <div style="font-size:13px;font-weight:500" id="cardNamePreview">AD SOYAD</div>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div class="field-label">Kart Numarası</div>
+          <input type="text" id="cardNum" maxlength="19" placeholder="1234 5678 9012 3456" oninput="formatCard(this)" style="margin-top:4px" />
+          <div id="cardValMsg"></div>
+          <div class="field-err-label" id="errCardNum">✗ Kart numarası gerekli</div>
+          <div style="margin-top:10px" class="field-label">Kart Sahibi</div>
+          <input type="text" id="cardName" placeholder="Ad Soyad" oninput="updateName(this)" style="margin-top:4px" />
+          <div class="field-err-label" id="errCardName">✗ Ad gerekli</div>
+          <div class="field-row" style="margin-top:10px">
+            <div>
+              <div class="field-label">Son Kullanma</div>
+              <input type="text" maxlength="5" placeholder="AA/YY" oninput="formatExp(this)" id="expiry" style="margin-top:4px" />
+              <div id="expValMsg"></div>
+              <div class="field-err-label" id="errExpiry">✗ Tarih gerekli</div>
+            </div>
+            <div>
+              <div class="field-label">CVV</div>
+              <input type="text" maxlength="3" placeholder="123" id="cvv" oninput="checkCvv(this)" style="margin-top:4px" />
+              <div id="cvvValMsg"></div>
+              <div class="field-err-label" id="errCvv">✗ CVV gerekli</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-label">Özet</div>
+      <div class="card" style="margin-top:0">
+        <div class="summary-row"><span>Uçuş</span><span id="summFlight">—</span></div>
+        <div class="summary-row"><span>Koltuk</span><span id="summSeat">—</span></div>
+        <div class="summary-row"><span>Vergi & Ücretler</span><span>85 ₺</span></div>
+        <div class="summary-total"><span>Toplam</span><span id="summTotal">—</span></div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" onclick="goTo(2)">← Geri</button>
+        <button class="btn-primary" style="width:auto" onclick="submitPayment()">🔒 Ödeme Yap</button>
+      </div>
+    </div>
+
+    <!-- SAYFA 5: BİLET -->
+    <div class="page" id="page4">
+      <div class="page-title">Biletiniz Hazır!</div>
+      <div class="page-sub">UX — Sıfır belirsizlik ile akış tamamlanıyor.</div>
+      <div class="success-banner">✓ Rezervasyonunuz başarıyla tamamlandı</div>
+      <div class="ticket">
+        <div class="ticket-header">
+          <div>
+            <div style="font-size:11px;opacity:0.7">Rezervasyon Kodu</div>
+            <div style="font-size:22px;font-weight:500;letter-spacing:3px">TKY7X2</div>
+          </div>
+          <span style="font-size:34px;opacity:0.5">✈</span>
+        </div>
+        <div class="ticket-body">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="text-align:center"><div class="ticket-city">IST</div><div class="ticket-info">İstanbul</div><div class="ticket-info" id="tDepTime">08:30</div></div>
+            <div style="flex:1;text-align:center">
+              <div style="height:1px;background:var(--color-border);position:relative;margin:14px 0 4px">
+                <span style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:16px;color:var(--color-text-3)">✈</span>
+              </div>
+              <div style="font-size:11px;color:var(--color-text-3)" id="tAirline">Pegasus · 45 dk</div>
+            </div>
+            <div style="text-align:center"><div class="ticket-city">ANK</div><div class="ticket-info">Ankara</div><div class="ticket-info" id="tArrTime">09:15</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:1.25rem;padding-top:1rem;border-top:0.5px solid var(--color-border)">
+            <div><div class="ticket-info">Tarih</div><div style="font-size:13px;font-weight:500">15 Haz 2026</div></div>
+            <div><div class="ticket-info">Koltuk</div><div style="font-size:13px;font-weight:500" id="tSeat">—</div></div>
+            <div><div class="ticket-info">Yolcu</div><div style="font-size:13px;font-weight:500">1 Kişi</div></div>
+          </div>
+          <div class="barcode" id="barcode"></div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" onclick="restart()">↺ Başa Dön</button>
+        <button class="btn-primary" style="width:auto" onclick="goTo(5)">🎨 Design System →</button>
+      </div>
+    </div>
+
+    <!-- SAYFA 6: DESIGN SYSTEM -->
+    <div class="page" id="page5">
+      <div class="page-title">Design System</div>
+      <div class="page-sub">UI — Rastgele değil, sistem olarak tasarlandı.</div>
+
+      <div class="ds-panel">
+        <div class="ds-title">🎨 Renk Paleti — Semantic Color System</div>
+        <div class="ds-colors">
+          <div class="ds-color"><div class="ds-swatch" style="background:#185FA5"></div><div class="ds-label">Primary<br>#185FA5</div></div>
+          <div class="ds-color"><div class="ds-swatch" style="background:#22A05A"></div><div class="ds-label">Success<br>#22A05A</div></div>
+          <div class="ds-color"><div class="ds-swatch" style="background:#EF9F27"></div><div class="ds-label">Warning<br>#EF9F27</div></div>
+          <div class="ds-color"><div class="ds-swatch" style="background:#C0392B"></div><div class="ds-label">Error<br>#C0392B</div></div>
+          <div class="ds-color"><div class="ds-swatch" style="background:#1a1a18"></div><div class="ds-label">Text<br>#1a1a18</div></div>
+          <div class="ds-color"><div class="ds-swatch" style="background:#f0efeb;border:0.5px solid #d3d1c7"></div><div class="ds-label">Background<br>#f0efeb</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-2);margin-bottom:10px;font-weight:500">Her renk anlamlı — "semantic":</div>
+        <div class="ds-row">
+          <div class="ds-token">🔵 Mavi → <span>Ana aksiyonlar</span></div>
+          <div class="ds-token">🟢 Yeşil → <span>Başarı / uygun</span></div>
+          <div class="ds-token">🟡 Turuncu → <span>Uyarı / dikkat</span></div>
+          <div class="ds-token">🔴 Kırmızı → <span>Hata</span></div>
+        </div>
+      </div>
+
+      <div class="ds-panel">
+        <div class="ds-title">📐 Spacing & Shape Tokens</div>
+        <div class="ds-row">
+          <div class="ds-token">Border-radius → <span>6 / 8 / 12 / 16px</span></div>
+          <div class="ds-token">Button height → <span>40px (sabit)</span></div>
+          <div class="ds-token">Gap sistemi → <span>4 / 8 / 12 / 16 / 24px</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-2);margin-top:8px">Tüm butonlar aynı yükseklikte, aynı border-radius ile — tutarlılık ilkesi.</div>
+      </div>
+
+      <div class="ds-panel">
+        <div class="ds-title">🖱️ Button States — Normal / Hover / Active / Disabled</div>
+        <div class="state-row">
+          <div class="state-label">Normal</div>
+          <button class="btn-primary" style="width:auto;margin-top:0;pointer-events:none">Uçuş Ara</button>
+        </div>
+        <div class="state-row">
+          <div class="state-label">Hover</div>
+          <button class="btn-primary" style="width:auto;margin-top:0;background:#0C447C;box-shadow:0 2px 8px rgba(24,95,165,0.3);pointer-events:none">Uçuş Ara</button>
+        </div>
+        <div class="state-row">
+          <div class="state-label">Active</div>
+          <button class="btn-primary" style="width:auto;margin-top:0;transform:scale(0.98);pointer-events:none">Uçuş Ara</button>
+        </div>
+        <div class="state-row">
+          <div class="state-label">Disabled</div>
+          <button class="btn-primary" style="width:auto;margin-top:0;" disabled>Uçuş Ara</button>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-2);margin-top:8px">Her state görsel olarak ayrışıyor — kullanıcı sistemin durumunu her an biliyor.</div>
+      </div>
+
+      <div class="ds-panel">
+        <div class="ds-title">📝 Input States — Normal / Focus / Error / Valid</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div class="field-label" style="margin-bottom:4px">Normal</div>
+            <input type="text" value="İstanbul (SAW)" style="pointer-events:none" />
+          </div>
+          <div>
+            <div class="field-label" style="margin-bottom:4px">Focus</div>
+            <input type="text" value="İstanbul (SAW)" style="border-color:var(--color-primary-m);box-shadow:0 0 0 3px rgba(55,138,221,0.15);pointer-events:none" />
+          </div>
+          <div>
+            <div class="field-label" style="margin-bottom:4px">Error</div>
+            <input type="text" value="" placeholder="Boş bırakıldı" class="field-error" style="pointer-events:none" />
+          </div>
+          <div>
+            <div class="field-label" style="margin-bottom:4px">Valid</div>
+            <input type="text" value="1234 5678 9012 3456" style="border-color:var(--color-success-m);pointer-events:none" />
+            <div class="validation-ok" style="margin-top:4px">✓ Doğrulandı</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ds-panel">
+        <div class="ds-title">📭 Empty State — Uçuş Bulunamadı</div>
+        <div class="empty-state">
+          <div class="es-icon">✈️</div>
+          <div class="es-title">Bu tarih için uygun uçuş bulunamadı</div>
+          <div class="es-sub">Farklı bir tarih seçmeyi veya esnek tarihler ile aramayı deneyin.</div>
+          <button class="btn-secondary" style="margin:0 auto;display:inline-flex">📅 Tarihleri Değiştir</button>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-2);margin-top:8px">Boş ekran bırakmak kötü UI'dır. Empty state kullanıcıyı yönlendirir — bu hem UI hem UX prensibidir.</div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-secondary" onclick="goTo(4)">← Geri</button>
+        <button class="btn-primary" style="width:auto" onclick="goTo(6)">⚖️ Karşılaştır →</button>
+      </div>
+    </div>
+
+    <!-- SAYFA 7: KARŞILAŞTIRMA -->
+    <div class="page" id="page6">
+      <div class="page-title">Kötü UX → İyi UX</div>
+      <div class="page-sub">Her satır bir problem ve onun çözümü.</div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Prensip</th>
+            <th class="bad-col">✗ Kötü UX</th>
+            <th class="good-col">✓ İyi UX</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Karar desteği</td>
+            <td class="bad-cell">20 uçuş arasında tek tek karşılaştırma yapmak zorunda</td>
+            <td class="good-cell">★ En Ucuz · ⚡ En Hızlı · 🎯 En İyi Fiyat/Performans etiketleri</td>
+          </tr>
+          <tr>
+            <td>Proaktif bilgi</td>
+            <td class="bad-cell">Fiyatın iyi mi kötü mü olduğu bilinmez</td>
+            <td class="good-cell">"Son 2 koltuk" ve "son 30 günün en iyi fiyatı" otomatik çıkar</td>
+          </tr>
+          <tr>
+            <td>Tasarruf</td>
+            <td class="bad-cell">Daha ucuz seçenek var ama kullanıcı hesaplamak zorunda</td>
+            <td class="good-cell">"Pegasus'u seçerseniz 400 ₺ tasarruf edersiniz" — sistem gösterir</td>
+          </tr>
+          <tr>
+            <td>Koltuk seçimi</td>
+            <td class="bad-cell">Tüm koltuklar aynı — hangisi daha iyi bilinmez</td>
+            <td class="good-cell">Sessiz Bölge · En Çok Tercih — hover ile açıklama çıkar</td>
+          </tr>
+          <tr>
+            <td>Güven</td>
+            <td class="bad-cell">Ödemenin güvenli olup olmadığı belirsiz</td>
+            <td class="good-cell">🔒 SSL · Bilgi saklanmaz · 3D Secure — kaygı başlamadan giderilir</td>
+          </tr>
+          <tr>
+            <td>Hata yönetimi</td>
+            <td class="bad-cell">Form gönderildikten sonra hata çıkar</td>
+            <td class="good-cell">Boş alan anında kırmızı + shake animasyonu — yazdıkça öğrenir</td>
+          </tr>
+          <tr>
+            <td>Bekleme</td>
+            <td class="bad-cell">Boş ekran — sistem çalışıyor mu belli değil</td>
+            <td class="good-cell">Skeleton loading — içeriğin şekli önceden gösterilir</td>
+          </tr>
+          <tr>
+            <td>Boş durum</td>
+            <td class="bad-cell">Sonuç yoksa ekran boş kalır</td>
+            <td class="good-cell">Empty state: ikon + açıklama + yönlendirme butonu</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="quote-box">
+        <p>"Buradaki etiketler, tavsiyeler, tasarruf bildirimleri ve güven mesajları birer UI elemanıdır. Ancak bu elemanları kullanıcıya karar vermeyi kolaylaştıracak şekilde yerleştirmek — işte bu UX tasarımıdır."</p>
+        <span class="attr">— Bu demoda her adım bu ilke üzerine kurulmuştur</span>
+      </div>
+      <div class="principle-row">
+        <div class="principle-card">
+          <div class="p-title">🎨 UI nedir?</div>
+          <div class="p-body">Kullanıcıya <em>ne gösterdiğimizdir.</em> Renkler, tipografi, boşluk, tutarlılık, state'ler.</div>
+        </div>
+        <div class="principle-card">
+          <div class="p-title">💡 UX nedir?</div>
+          <div class="p-body">Kullanıcıya <em>hangi kararı daha kolay aldırdığımızdır.</em> Rehberlik, güven, öneri, yönlendirme.</div>
+        </div>
+      </div>
+
+      <div class="nav-buttons" style="margin-top:1.25rem">
+        <button class="btn-secondary" onclick="goTo(5)">← Geri</button>
+        <button class="btn-primary" style="width:auto" onclick="restart()">↺ Baştan Göster</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const takenSeats  = [[0,1],[0,4],[1,2],[1,5],[2,0],[2,3],[3,1],[3,4],[4,2],[4,5],[5,0],[5,3],[6,2],[6,4]];
+const quietSeats  = [[0,0],[0,5],[1,0],[1,5],[2,5],[3,0]];
+const popularSeats= [[0,2],[0,3],[1,2],[1,3],[2,2],[2,3]];
+const prices = [850, 1250, 970];
+
+function buildSeats() {
+  const grid = document.getElementById('seatGrid'); grid.innerHTML='';
+  for (let r=0;r<8;r++) {
+    const row=document.createElement('div'); row.className='seat-row';
+    const num=document.createElement('div'); num.className='seat-num'; num.textContent=r+1; row.appendChild(num);
+    for (let c=0;c<6;c++) {
+      if(c===3){const a=document.createElement('div');a.className='aisle';row.appendChild(a);}
+      const s=document.createElement('div');
+      const label=String.fromCharCode(65+c)+(r+1);
+      const taken=takenSeats.some(t=>t[0]===r&&t[1]===c);
+      const quiet=quietSeats.some(t=>t[0]===r&&t[1]===c);
+      const popular=popularSeats.some(t=>t[0]===r&&t[1]===c);
+      const tip=document.createElement('div'); tip.className='seat-tooltip';
+      if(taken){s.className='seat taken';s.textContent='✕';}
+      else if(quiet){s.className='seat quiet';s.textContent=label;tip.textContent='🔵 Sessiz Bölge · Pencere';s.appendChild(tip);s.onclick=()=>pickSeat(s,label,'Sessiz Bölge');}
+      else if(popular){s.className='seat popular';s.textContent=label;tip.textContent='⭐ En Çok Tercih · Koridor';s.appendChild(tip);s.onclick=()=>pickSeat(s,label,'En Çok Tercih');}
+      else{s.className='seat empty';s.textContent=label;tip.textContent=label;s.appendChild(tip);s.onclick=()=>pickSeat(s,label,'');}
+      row.appendChild(s);
+    }
+    grid.appendChild(row);
+  }
+}
+
+function pickSeat(el,label,desc){
+  document.querySelectorAll('.seat.selected-seat').forEach(s=>{s.className=s.dataset.orig||'seat empty';});
+  el.dataset.orig=el.className; el.className='seat selected-seat';
+  document.getElementById('seatMsg').textContent=desc?'Seçilen: '+label+' — '+desc:'Seçilen koltuk: '+label;
+  document.getElementById('btnSeat').disabled=false;
+  document.getElementById('tSeat').textContent=label;
+  document.getElementById('summSeat').textContent='Koltuk '+label+(desc?' ('+desc+')':'');
+}
+
+function selectFlight(el,price,dep,arr,airline){
+  document.querySelectorAll('.flight-card').forEach(f=>f.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('btnFlight').disabled=false;
+  const hint=document.getElementById('flightHint');
+  hint.style.color='#22A05A'; hint.textContent=airline+' · '+dep+' seçildi';
+  document.getElementById('summFlight').textContent=airline+' '+dep+'–'+arr+' · '+price.toLocaleString('tr-TR')+' ₺';
+  document.getElementById('summTotal').textContent=(price+85).toLocaleString('tr-TR')+' ₺';
+  document.getElementById('tDepTime').textContent=dep;
+  document.getElementById('tArrTime').textContent=arr;
+  document.getElementById('tAirline').textContent=airline+' · 45 dk';
+  const cheapest=Math.min(...prices);
+  const banner=document.getElementById('savingsBanner');
+  if(price>cheapest){document.getElementById('savingsText').innerHTML='Pegasus\'u seçerseniz <strong>'+(price-cheapest).toLocaleString('tr-TR')+' ₺ tasarruf</strong> edebilirsiniz.';banner.style.display='flex';}
+  else{banner.style.display='none';}
+}
+
+function swapCities(){
+  const f=document.getElementById('inputFrom'),t=document.getElementById('inputTo');
+  const tmp=f.value;f.value=t.value;t.value=tmp;
+  [f,t].forEach(el=>{el.style.transition='background 0.3s';el.style.background='#E6F1FB';setTimeout(()=>{el.style.background='';},400);});
+}
+
+function startSearch(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('loadingPage').classList.add('active');
+  document.querySelectorAll('.nav-step').forEach(s=>s.classList.remove('active','done'));
+  setTimeout(()=>{document.getElementById('loadingPage').classList.remove('active');goTo(1);},2000);
+}
+
+function formatCard(el){
+  let v=el.value.replace(/\D/g,'').slice(0,16);
+  el.value=v.replace(/(.{4})/g,'$1 ').trim();
+  document.getElementById('cardNumPreview').textContent=el.value||'•••• •••• •••• ••••';
+  const b=document.getElementById('cardTypeBadge');
+  if(v.startsWith('4'))b.textContent='VISA';
+  else if(v.startsWith('5'))b.textContent='MasterCard';
+  else if(v.startsWith('34')||v.startsWith('37'))b.textContent='Amex';
+  else b.textContent='Kart';
+  const msg=document.getElementById('cardValMsg');
+  if(v.length===16)msg.innerHTML='<div class="validation-ok">✓ Kart numarası doğrulandı</div>';
+  else if(v.length>0)msg.innerHTML='<div class="validation-err">✗ '+(16-v.length)+' rakam daha gerekli</div>';
+  else msg.innerHTML='';
+  clearErr('cardNum','errCardNum');
+}
+function updateName(el){document.getElementById('cardNamePreview').textContent=el.value.toUpperCase()||'AD SOYAD';clearErr('cardName','errCardName');}
+function formatExp(el){
+  let v=el.value.replace(/\D/g,'');
+  if(v.length>=2)v=v.slice(0,2)+'/'+v.slice(2,4);
+  el.value=v;
+  const msg=document.getElementById('expValMsg');
+  if(v.length===5)msg.innerHTML='<div class="validation-ok">✓ Geçerli tarih</div>';else msg.innerHTML='';
+  clearErr('expiry','errExpiry');
+}
+function checkCvv(el){
+  const msg=document.getElementById('cvvValMsg');
+  if(el.value.length===3)msg.innerHTML='<div class="validation-ok">✓ CVV tamam</div>';else msg.innerHTML='';
+  clearErr('cvv','errCvv');
+}
+function clearErr(iid,eid){document.getElementById(iid).classList.remove('field-error');document.getElementById(eid).classList.remove('visible');}
+
+function submitPayment(){
+  const fields=[
+    {id:'cardNum',eid:'errCardNum',ok:v=>v.replace(/\s/g,'').length===16},
+    {id:'cardName',eid:'errCardName',ok:v=>v.trim().length>1},
+    {id:'expiry',eid:'errExpiry',ok:v=>v.length===5},
+    {id:'cvv',eid:'errCvv',ok:v=>v.length===3},
+  ];
+  let err=false;
+  fields.forEach(f=>{
+    const el=document.getElementById(f.id);
+    if(!f.ok(el.value)){el.classList.add('field-error','shake');document.getElementById(f.eid).classList.add('visible');setTimeout(()=>el.classList.remove('shake'),450);err=true;}
+  });
+  if(!err)goTo(4);
+}
+
+function buildBarcode(){
+  const bc=document.getElementById('barcode');bc.innerHTML='';
+  [20,30,25,35,20,30,40,25,20,35,30,25,40,20,35,30,25,20,30,40,25,35,20,30].forEach(h=>{
+    const b=document.createElement('div');b.className='bar';b.style.height=h+'px';bc.appendChild(b);
+  });
+}
+
+function goTo(idx){
+  document.getElementById('loadingPage').classList.remove('active');
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  document.querySelectorAll('.nav-step').forEach((s,i)=>{s.classList.remove('active','done');if(i===idx)s.classList.add('active');else if(i<idx)s.classList.add('done');});
+  if(idx===4)buildBarcode();
+  window.scrollTo(0,0);
+}
+
+function restart(){
+  document.getElementById('btnFlight').disabled=true;
+  document.getElementById('btnSeat').disabled=true;
+  document.getElementById('flightHint').textContent='Bir uçuş seçin';
+  document.getElementById('flightHint').style.color='var(--color-error)';
+  document.querySelectorAll('.flight-card').forEach(f=>f.classList.remove('selected'));
+  document.getElementById('savingsBanner').style.display='none';
+  ['cardNum','cardName','expiry','cvv'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cardNumPreview').textContent='•••• •••• •••• ••••';
+  document.getElementById('cardNamePreview').textContent='AD SOYAD';
+  document.getElementById('cardTypeBadge').textContent='Kart';
+  ['cardValMsg','expValMsg','cvvValMsg'].forEach(id=>document.getElementById(id).innerHTML='');
+  ['errCardNum','errCardName','errExpiry','errCvv'].forEach(id=>document.getElementById(id).classList.remove('visible'));
+  ['cardNum','cardName','expiry','cvv'].forEach(id=>document.getElementById(id).classList.remove('field-error'));
+  buildSeats();goTo(0);
+}
+
+buildSeats();
+</script>
+</body>
+</html>
